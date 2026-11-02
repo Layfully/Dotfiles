@@ -8,5 +8,7 @@
   "Winget": false,
   "Chocolatey": true,
   ".NET Tool": false,
-  "PowerShell7": false
+  "PowerShell7": false,
+  "Installer": false,
+  "Bun": true
 }
