@@ -124,6 +124,12 @@
   "containers.orchestratorClient": "com.microsoft.visualstudio.orchestrators.dockercompose",
   "claudeCode.focusView": false,
   "workbench.experimental.modernUI": true,
+  "workbench.experimental.modernUIEditorTabStyle": "connected",
+  "workbench.sizeCustomizations": {
+    "panels.cornerRadius": 0,
+    "panels.spacing": 12,
+    "agentsWindow.chatPanels.cornerRadius": 4
+  },
   // Hides chat, inline suggestions and the other built-in AI features, and turns the Copilot extensions off.
   // Claude Code is its own extension and keeps working.
   "chat.disableAIFeatures": true,
