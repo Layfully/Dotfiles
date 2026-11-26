@@ -141,6 +141,7 @@
   "diffEditor.hideUnchangedRegions.enabled": true,
   "diffEditor.hideUnchangedRegions.minimumLineCount": 5,
   "diffEditor.wordWrap": "on",
+  "diffEditor.diffAlgorithm": "advanced-wasm",
   "multiDiffEditor.experimental.variant": "cards",
   "multiDiffEditor.experimental.fileList": true,
   "editor.minimap.renderCharacters": false,
