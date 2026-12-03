@@ -10,6 +10,7 @@ Config/UniGetUI/*
 !Config/UniGetUI/DisabledManagers.json
 !Config/UniGetUI/DisableInstantSearch.json
 !Config/UniGetUI/DoCacheAdminRights
+!Config/UniGetUI/EnableDrivers
 !Config/UniGetUI/EnableScoopCleanup
 !Config/UniGetUI/EnableUniGetUIBeta
 !Config/UniGetUI/HideToggleFilters.json
