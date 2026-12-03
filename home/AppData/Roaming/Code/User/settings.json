@@ -1,6 +1,7 @@
 {
   "editor.unicodeHighlight.nonBasicASCII": false,
   "editor.tabSize": 2,
+  "editor.textMateWebAssembly": true,
   "workbench.iconTheme": "material-icon-theme",
   "material-icon-theme.activeIconPacks": [
     "angular"
