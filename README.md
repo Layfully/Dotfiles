@@ -125,7 +125,6 @@ The age key is at `~/.config/chezmoi/key.txt`. The repo holds it encrypted with 
 
 Set up by hand on a new work machine, as too little to track:
 
-- FortiClient VPN (7.4.3.4726) is installed by hand: winget no longer has it, and Chocolatey stops at 7.0. A particular version comes from the Fortinet support portal.
 - XML Explorer (4.0.5) is installed by hand: winget doesn't have it.
 - WinMerge: dark mode that follows Windows, with dark menus and dialogs (Options > Colors). Everything else is at its defaults.
 - TortoiseSVN compares and merges with WinMerge. WinMerge's installer sets that up only when its TortoiseSVN option is ticked, which winget's silent install may not do: otherwise, set WinMerge in TortoiseSVN's Settings > Diff Viewer and Merge Tool.

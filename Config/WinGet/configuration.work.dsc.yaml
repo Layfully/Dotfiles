@@ -45,20 +45,6 @@ properties:
         id: Docker.DockerDesktop
         source: winget
     - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: SqlOdbcDriver
-      directives:
-        description: Install the Microsoft ODBC Driver 17 for SQL Server
-      settings:
-        id: Microsoft.msodbcsql.17
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: WebDeploy
-      directives:
-        description: Install Web Deploy
-      settings:
-        id: Microsoft.WebDeploy
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
       id: Postman
       directives:
         description: Install Postman
@@ -107,13 +93,6 @@ properties:
         description: Install Remote Desktop Manager
       settings:
         id: Devolutions.RemoteDesktopManager
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: mRemoteNG
-      directives:
-        description: Install mRemoteNG
-      settings:
-        id: mRemoteNG.mRemoteNG
         source: winget
     - resource: Microsoft.WinGet.DSC/WinGetPackage
       id: WireGuard
