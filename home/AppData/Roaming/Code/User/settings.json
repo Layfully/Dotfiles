@@ -32,7 +32,7 @@
       "editorBracketMatch.border": "#ffffff40"
     }
   },
-  "workbench.settings.applyToAllProfiles": [],
+  "workbench.settings.applyToAllProfiles": [ ],
   "window.titleBarStyle": "custom",
   "editor.accessibilitySupport": "off",
   "editor.bracketPairColorization.independentColorPoolPerBracketType": true,
@@ -460,5 +460,6 @@
   "git.terminalGitEditor": true,
   "git.untrackedChanges": "separate",
   "git.verboseCommit": true,
-  "html.format.wrapAttributes": "preserve"
+  "html.format.wrapAttributes": "preserve",
+  "git.enableSmartCommit": true
 }

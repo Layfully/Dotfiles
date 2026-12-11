@@ -10,5 +10,7 @@
   ".NET Tool": false,
   "PowerShell7": false,
   "Installer": false,
-  "Bun": true
+  "Bun": true,
+  "MicrosoftStore": true,
+  "Uv": true
 }
