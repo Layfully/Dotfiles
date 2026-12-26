@@ -14,6 +14,7 @@
   "winget\\Git.Git": "*",
   "winget\\Microsoft.PowerShell": "*",
   "winget\\GitHub.cli": "*",
+  "winget\\Microsoft.AzureCLI": "*",
   "winget\\CoreyButler.NVMforWindows": "*",
   "winget\\TortoiseSVN.TortoiseSVN": "*",
   "winget\\WinMerge.WinMerge": "*",

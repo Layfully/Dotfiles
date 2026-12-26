@@ -17,3 +17,10 @@ properties:
       settings:
         id: OBSProject.OBSStudio
         source: winget
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: AzureCLI
+      directives:
+        description: Install the Azure CLI (deploys the hobby projects to the personal subscription)
+      settings:
+        id: Microsoft.AzureCLI
+        source: winget
