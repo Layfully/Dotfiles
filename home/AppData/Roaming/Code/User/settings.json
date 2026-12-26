@@ -403,6 +403,7 @@
   "markdown.validate.enabled": true,
   "markdown.preview.doubleClickToSwitchToEditor": true,
   "markdown.preview.markEditorSelection": true,
+  "markdown-mermaid.interactiveEditing.enabled": true,
   "json.format.keepLines": true,
   "debug.javascript.breakOnConditionalError": true,
   "dotnetAcquisitionExtension.enableLanguageModelTools": false,
