@@ -22,10 +22,11 @@ param()
         $cacheFile = [IO.Path]::Combine($env:LOCALAPPDATA, 'PowerShellProfileCache', "$Name.ps1")
         $makeKey = {
             param([string] $Exe)
-            $key = '# key: v6' # bump when a $Generate block changes
+            $key = '# key: v7' # bump when a $Generate block changes
             foreach ($path in @($Exe) + $Inputs) {
                 $file = [IO.FileInfo]::new($path)
-                if ($file.Exists -and $file.Attributes -band [IO.FileAttributes]::ReparsePoint) { $file = $file.ResolveLinkTarget($true) }
+                # A Store app's alias (oh-my-posh) is a reparse point without a target; its own time changes on updates
+                if ($file.Exists -and $file.Attributes -band [IO.FileAttributes]::ReparsePoint) { $file = $file.ResolveLinkTarget($true) ?? $file }
                 $key += "|$path*$($file.LastWriteTimeUtc.Ticks)"
             }
             $key
@@ -54,18 +55,13 @@ param()
     $ompInit = if ([IO.File]::Exists($ompTheme)) {
         Get-CachedInitScript 'oh-my-posh' $ompTheme { (Get-Command oh-my-posh -CommandType Application -TotalCount 1 -ErrorAction Ignore).Source } {
             param($exe)
-            # `init` prints a line that sets a few variables and ends in "& '<init script>'" - cache the script
-            # itself, as oh-my-posh deletes old copies. The variables include this session's ID, which each
-            # shell must make anew (sessions sharing one ID share oh-my-posh's per-session cache).
-            $init = ((& $exe init pwsh --config $ompTheme) -join "`n") -replace '\$env:POSH_SESSION_ID = "[^"]*"', '$env:POSH_SESSION_ID = [guid]::NewGuid().ToString()'
-            if ($init -notmatch "(?s)^(.*?)& '([^']+)'\s*$") {
-                $Host.UI.WriteWarningLine("Profile: oh-my-posh's init output changed (oh-my-posh upgrade?), so its startup patches are lost.")
-                return $init
-            }
-            $code = $Matches[1] + "`n" + [IO.File]::ReadAllText($Matches[2])
+            # --print gives the init script itself; plain `init` points to a file, which can be from before an
+            # upgrade. The script sets this session's ID, which each shell must make anew (sessions sharing one
+            # ID share oh-my-posh's per-session cache).
+            $code = ((& $exe init pwsh --config $ompTheme --print) -join "`n") -replace '\$env:POSH_SESSION_ID = "[^"]*"', '$env:POSH_SESSION_ID = [guid]::NewGuid().ToString()'
             $secondary = ((& $exe print secondary --shell=pwsh --config $ompTheme) -join "`n").Replace("'", "''")
             $gitCmd = (Get-Command git -CommandType Application -TotalCount 1 -ErrorAction Ignore).Source
-            $gitBin = if ($gitCmd) { [IO.Path]::GetFullPath([IO.Path]::Combine($gitCmd, '..', '..', 'mingw64', 'bin')) }
+            $gitBin = if ($gitCmd) { [IO.Path]::GetFullPath([IO.Path]::Combine($gitCmd, '..', '..', 'ucrt64', 'bin')) }
 
             # Literal find/replace pairs for oh-my-posh's generated code. A pair that stops matching (after an
             # oh-my-posh upgrade) is simply skipped, leaving the original code in place.
@@ -82,9 +78,6 @@ param()
                 'foreach ($argument in $Arguments) { $StartInfo.ArgumentList.Add($argument) }'
                 '(Test-Path -LiteralPath $PWD)'
                 '[System.IO.Directory]::Exists($PWD.ProviderPath)'
-                # Measure-Object plus a PSReadLine call on every prompt -> count the lines, set only on change
-                'Set-PSReadLineOption -ExtraPromptLineCount (($output | Measure-Object -Line).Lines - 1)'
-                '$lineCount = if ($output) { $output.Split("`n").Count - [int]$output.EndsWith("`n") } else { 0 }; if ($lineCount - 1 -ne $script:ExtraPromptLineCount) { $script:ExtraPromptLineCount = $lineCount - 1; Set-PSReadLineOption -ExtraPromptLineCount $script:ExtraPromptLineCount }'
             )
             $gitPathLine = ''
             if ($gitBin -and [IO.File]::Exists([IO.Path]::Combine($gitBin, 'git.exe'))) {
