@@ -9,6 +9,5 @@
   "winget\\Microsoft.Teams": "*",
   "winget\\Microsoft.Outlook": "*",
   "winget\\Microsoft.OneDrive": "*",
-  "winget\\Parsec.Parsec": "*",
   "winget\\Spotify.Spotify": "*"
 }

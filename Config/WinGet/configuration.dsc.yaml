@@ -120,13 +120,6 @@ properties:
         id: 7zip.7zip
         source: winget
     - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: Parsec
-      directives:
-        description: Install Parsec
-      settings:
-        id: Parsec.Parsec
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
       id: Spotify
       directives:
         description: Install Spotify
