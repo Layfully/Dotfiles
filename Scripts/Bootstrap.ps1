@@ -8,16 +8,17 @@ place on a work machine, and runs `chezmoi apply`: that links the configs and ru
 home/.chezmoiscripts (packages and Developer Mode, PowerShell modules, PowerToys).
 Elevated, those run without UAC prompts. After this, `chezmoi update` keeps the machine in sync.
 
-Both questions are asked once. Pass them to answer ahead: -Role work or -Role private; -DevDrive D: puts the
-package caches on that Dev Drive, -DevDrive none leaves them where they are.
+Both questions are asked once. Pass them to answer ahead: -Role private, work or support; -DevDrive D: puts
+the package caches on that Dev Drive, -DevDrive none leaves them where they are.
 
 .EXAMPLE
 pwsh -NoProfile -File Scripts/Bootstrap.ps1 -Role work -DevDrive D:
 #>
 #Requires -Version 7
 param(
-    # private: the base setup; work: adds the encrypted work overlay (needs the age key's passphrase)
-    [ValidateSet('private', 'work')]
+    # private: the base setup; work: adds the encrypted work overlay (needs the age key's passphrase);
+    # support: only the shell and the support tools
+    [ValidateSet('private', 'work', 'support')]
     [string]$Role,
     # The Dev Drive for the package caches, like D:, or none
     [string]$DevDrive,
@@ -66,7 +67,7 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 #--- age key (work machines) ---
-# The work overlay is encrypted with it. A private machine never decrypts anything, so it doesn't need the key.
+# The work overlay is encrypted with it. The other roles never decrypt anything, so they don't need the key.
 # The repo holds the key itself encrypted with a passphrase (kept in Bitwarden); chezmoi asks for it here.
 $role = (chezmoi data --format json | ConvertFrom-Json).role
 $keyFile = Join-Path -Path $HOME -ChildPath ".config\chezmoi\key.txt"

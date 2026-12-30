@@ -9,7 +9,7 @@ never upgraded by the pwsh running this script. Installers that need Administrat
 themselves (UAC), unless this runs elevated already, as it does from Scripts\Bootstrap.ps1.
 #>
 param(
-    [ValidateSet('private', 'work')]
+    [ValidateSet('private', 'work', 'support')]
     [string] $Role = 'private'
 )
 
@@ -36,8 +36,9 @@ function Sync-SessionPath {
 }
 
 #--- Packages and Developer Mode (WinGet Configuration) ---
-# The base list every machine gets, then the role's own list
+# The base list every machine gets, the desktop list for all but support machines, then the role's own list
 $configurationFiles = @(Join-Path -Path $repoRoot -ChildPath "Config\WinGet\configuration.dsc.yaml")
+if ($Role -ne 'support') { $configurationFiles += Join-Path -Path $repoRoot -ChildPath "Config\WinGet\configuration.desktop.dsc.yaml" }
 $roleConfigurationFile = Join-Path -Path $repoRoot -ChildPath "Config\WinGet\configuration.$Role.dsc.yaml"
 if (Test-Path -LiteralPath $roleConfigurationFile) { $configurationFiles += $roleConfigurationFile }
 

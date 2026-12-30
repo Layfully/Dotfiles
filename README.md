@@ -1,11 +1,11 @@
 # Dotfiles
 
-Windows dotfiles and machine setup for two machines, managed with [chezmoi](https://www.chezmoi.io/): PowerShell profile, Windows Terminal, VS Code, Git, lazygit, Claude Code, UniGetUI and PowerToys, plus the packages and modules that go with them.
+Windows dotfiles and machine setup for my private, work and support machines, managed with [chezmoi](https://www.chezmoi.io/): PowerShell profile, Windows Terminal, VS Code, Git, lazygit, Claude Code, UniGetUI and PowerToys, plus the packages and modules that go with them.
 
 ## How It Works
 
-- **One base, one overlay.** Everything in `home/` is the base setup, the private machine's. A machine with the **work** role also gets the work overlay: files encrypted with [age](https://age-encryption.org/), so this public repo shows nothing of them, plus its own package list.
-- **The role is chosen once per machine.** The first `chezmoi init` asks for it (`private` or `work`, `private` by default) and stores it in `~/.config/chezmoi/chezmoi.toml`, along with the Dev Drive for the package caches. `chezmoi edit-config` changes them. What a machine installs follows from its role: the base package list, plus the role's own.
+- **One base, one overlay.** Everything in `home/` is the base setup, the private machine's. A machine with the **work** role also gets the work overlay: files encrypted with [age](https://age-encryption.org/), so this public repo shows nothing of them, plus its own package list. A machine with the **support** role gets less: the shell, the support tools and the shared app settings, without the desktop list's apps, Claude Code's settings and Command Palette's settings.
+- **The role is chosen once per machine.** The first `chezmoi init` asks for it (`private`, `work` or `support`, `private` by default) and stores it in `~/.config/chezmoi/chezmoi.toml`, along with the Dev Drive for the package caches. `chezmoi edit-config` changes them. What a machine installs follows from its role: the base package list, the desktop list (all but support machines), plus the role's own.
 - **On Windows, configs are symlinks into the repo** (chezmoi's symlink mode). When an app changes its own settings, the change is already in the repo; commit it. Only templates (like git's per-OS `os` file) and the encrypted overlay files are copies.
 - **WSL uses the same repo.** chezmoi in WSL runs from the Windows clone and takes the parts that make sense there, as copies (see [WSL Setup](#wsl-setup)).
 - **Setup scripts run from `chezmoi apply`.** `home/.chezmoiscripts/` says when a script runs: every apply, or when something it depends on changes. `Scripts/Setup/` holds what the script does, where CI can lint it.
@@ -17,7 +17,7 @@ Windows dotfiles and machine setup for two machines, managed with [chezmoi](http
 | `.chezmoiroot` | Makes `home/` chezmoi's source; the repo root is the git working tree |
 | `home/` | chezmoi's source: each file lands at the same path under `%USERPROFILE%` (`dot_config` is `.config`, `encrypted_*.age` is the decrypted copy) |
 | `home/.chezmoi.toml.tmpl` | The per-machine config: role, Dev Drive, symlink mode, age encryption, `pwsh -NoProfile` for scripts |
-| `home/.chezmoiignore` | Leaves the work overlay out unless the role is work, and gives WSL only what applies there |
+| `home/.chezmoiignore` | Leaves the work overlay out unless the role is work, leaves out what a support machine doesn't need, and gives WSL only what applies there |
 | `home/.chezmoiscripts/` | When the setup scripts run: thin triggers that pass data and hash the files that should re-run them |
 | `Config/` | Data rather than files chezmoi places one by one: WinGet package lists, the work machine's Visual Studio workloads and Docker Desktop settings, PowerToys settings, the passphrase-encrypted age key, UniGetUI's configuration (a folder linked as a whole), and Claude Code's settings and user instructions |
 | `Scripts/Setup/` | The setup scripts |
@@ -39,7 +39,7 @@ cd "$env:USERPROFILE\Dotfiles"
 pwsh -NoProfile -File Scripts/Bootstrap.ps1
 ```
 
-The bootstrap installs chezmoi, runs `chezmoi init`, decrypts the age key on a work machine (it asks for the passphrase), and runs `chezmoi apply`. Elevated, the setup scripts run without UAC prompts. chezmoi asks once for the machine's role and for a Dev Drive for the package caches. To answer ahead of time, pass them: `-Role work -DevDrive D:` (`-DevDrive none` for no Dev Drive).
+The bootstrap installs chezmoi, runs `chezmoi init`, decrypts the age key on a work machine (it asks for the passphrase), and runs `chezmoi apply`. Elevated, the setup scripts run without UAC prompts. chezmoi asks once for the machine's role and for a Dev Drive for the package caches. To answer ahead of time, pass them: `-Role work -DevDrive D:` (`-Role support` for a support machine, `-DevDrive none` for no Dev Drive).
 
 To try the bootstrap without a spare machine, `pwsh -NoProfile -File Scripts/Test-Bootstrap.ps1 -Wait` runs it in Windows Sandbox: a clean, throwaway Windows that gets winget, PowerShell 7 and Git first, then clones the repo's last commit and bootstraps it as a private machine. It needs the Windows Sandbox feature (the script says how to turn it on).
 
@@ -53,7 +53,8 @@ To try the bootstrap without a spare machine, `pwsh -NoProfile -File Scripts/Tes
 | Add a config file | Put it in `home/` at its target path with chezmoi names (or `chezmoi add <target>`), then `chezmoi apply` |
 | Change the role or the Dev Drive | `chezmoi edit-config`, then `chezmoi apply` |
 | Add a package every machine gets | A `Microsoft.WinGet.DSC/WinGetPackage` entry in `Config/WinGet/configuration.dsc.yaml`, and an update source in UniGetUI (see [Package Updates](#package-updates)) |
-| Add a package only one role gets | The same, in `Config/WinGet/configuration.private.dsc.yaml` or `configuration.work.dsc.yaml` |
+| Add a package for the private and work machines, not support | The same, in `Config/WinGet/configuration.desktop.dsc.yaml` |
+| Add a package only one role gets | The same, in `Config/WinGet/configuration.private.dsc.yaml`, `configuration.work.dsc.yaml` or `configuration.support.dsc.yaml` |
 | Add a VS Code extension both machines get | Install it, then right-click it > Apply Extension to all Profiles (see [VS Code Extensions](#vs-code-extensions)) |
 | Add a VS Code extension only work machines get | Install it in the Work profile |
 | Keep a Docker Desktop setting on work machines | Set it in `Config/Docker/settings.json`, quit Docker Desktop, then `chezmoi apply` (see [Docker Desktop Settings](#docker-desktop-settings)) |
@@ -78,8 +79,8 @@ To try the bootstrap without a spare machine, `pwsh -NoProfile -File Scripts/Tes
 | `%LOCALAPPDATA%\lazygit\config.yml` | `home/AppData/Local/lazygit/config.yml` |
 | `%LOCALAPPDATA%\Microsoft\PowerToys\FancyZones\custom-layouts.json` | `home/AppData/Local/Microsoft/PowerToys/FancyZones/custom-layouts.json`: the FancyZones layouts (the other PowerToys settings are applied, see [PowerToys Settings](#powertoys-settings)) |
 | `%LOCALAPPDATA%\Microsoft\PowerToys\Peek\preview-settings.json` | `home/AppData/Local/Microsoft/PowerToys/Peek/preview-settings.json`: how Peek previews code (wrapping, JSON and XML formatting), which `PowerToys.DSC.exe` doesn't cover |
-| `%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_...\LocalState\settings.json` | `home/AppData/Local/Packages/Microsoft.CommandPalette_.../LocalState/settings.json`: Command Palette's settings (its hotkey, aliases and which providers search) |
-| `~/.claude/settings.json` | `Config/Claude/settings.json`, through a symlink entry (`home/dot_claude/symlink_settings.json.tmpl`), so it stays a link in WSL too |
+| `%LOCALAPPDATA%\Packages\Microsoft.CommandPalette_...\LocalState\settings.json` | `home/AppData/Local/Packages/Microsoft.CommandPalette_.../LocalState/settings.json`: Command Palette's settings (its hotkey, aliases and which providers search). Not on support machines |
+| `~/.claude/settings.json` | `Config/Claude/settings.json`, through a symlink entry (`home/dot_claude/symlink_settings.json.tmpl`), so it stays a link in WSL too. Neither this nor `CLAUDE.md` goes to support machines |
 | `~/.claude/CLAUDE.md` | `Config/Claude/CLAUDE.md`: what Claude Code should know about me and these machines in every project, linked the same way. On a work machine it imports `~/.claude/CLAUDE.work.md` from the work overlay |
 | `%LOCALAPPDATA%\UniGetUI\Configuration` | `Config/UniGetUI/`: the whole folder, because UniGetUI turns some settings off by deleting a file. `.gitignore` lists the settings that are shared; the runtime state UniGetUI keeps there stays on each machine |
 
@@ -90,7 +91,7 @@ To try the bootstrap without a spare machine, `pwsh -NoProfile -File Scripts/Tes
 | Script | Runs | What it does |
 |--------|------|-------------|
 | `Set-MachineLinks.ps1` | Every apply | Writes the `$PROFILE` stub and enables the git hooks |
-| `Install-Packages.ps1` | When it or one of its package lists changes | `winget configure` with the base list and the role's list (on work machines with Visual Studio and the workloads in `Config/VisualStudio/work.vsconfig`; those ask for UAC unless the apply runs elevated): installs what is missing and turns on Developer Mode. Nothing is upgraded, UniGetUI does that. Also the latest Node.js LTS through nvm where a list has nvm, and the JetBrainsMono Nerd Font |
+| `Install-Packages.ps1` | When it or one of its package lists changes | `winget configure` with the base list, the desktop list (all but support machines) and the role's list (on work machines with Visual Studio and the workloads in `Config/VisualStudio/work.vsconfig`; those ask for UAC unless the apply runs elevated): installs what is missing and turns on Developer Mode. Nothing is upgraded, UniGetUI does that. Also the latest Node.js LTS through nvm where a list has nvm, and the JetBrainsMono Nerd Font |
 | `Set-DevDriveCaches.ps1` | Every apply (it only changes something when the variables don't match the answer) | Points the NuGet and npm caches (`NUGET_PACKAGES`, `npm_config_cache`) at `<drive>\packages` on the Dev Drive. User environment variables, so they hold for every Node version nvm switches to. With no Dev Drive (`none`), it removes them again |
 | `Install-PowerShellModules.ps1` | When it changes, and once a week | Installs missing modules (PSFzf, CompletionPredictor, posh-git, Terminal-Icons) through PSResourceGet, and removes the older versions UniGetUI's updates leave behind |
 | `Set-PowerToysSettings.ps1` | When it or `Config/PowerToys/settings.json` changes | See [PowerToys Settings](#powertoys-settings) |
@@ -126,7 +127,7 @@ The age key is at `~/.config/chezmoi/key.txt`. The repo holds it encrypted with 
 Set up by hand on a new work machine, as too little to track:
 
 - XML Explorer (4.0.5) is installed by hand: winget doesn't have it.
-- WinMerge: dark mode that follows Windows, with dark menus and dialogs (Options > Colors). Everything else is at its defaults.
+- WinMerge (on a support machine too): dark mode that follows Windows, with dark menus and dialogs (Options > Colors). Everything else is at its defaults.
 - TortoiseSVN compares and merges with WinMerge. WinMerge's installer sets that up only when its TortoiseSVN option is ticked, which winget's silent install may not do: otherwise, set WinMerge in TortoiseSVN's Settings > Diff Viewer and Merge Tool.
 - Teams: in Settings, tick start automatically and open in the background, choose compact notifications and the desktop app for Office files, and in Devices pick the headset, the laptop speakers as secondary ringer and voice isolation, and turn on the video effects.
 
@@ -197,7 +198,7 @@ The pre-commit hook refuses a commit whose staged VS Code settings contain work 
 
 ## WSL Setup
 
-WSL itself comes from the base package list. `wsl --install` then adds Ubuntu (and turns on the Virtual Machine Platform if it is off, which needs a restart). After launching Ubuntu:
+WSL itself comes from the desktop package list. `wsl --install` then adds Ubuntu (and turns on the Virtual Machine Platform if it is off, which needs a restart). After launching Ubuntu:
 
 ```bash
 # The Windows clone is under /mnt/c; adjust the path if you cloned elsewhere
@@ -215,6 +216,6 @@ In WSL the files are copies, not links: reading a file under `/mnt/c` is slow, a
 | Job | What it checks |
 |-----|---------------|
 | `powershell` | Runs PSScriptAnalyzer over every `.ps1` (rules in `PSScriptAnalyzerSettings.psd1`, which the VS Code PowerShell extension reads too), parses every tracked `.json` (VS Code's and Windows Terminal's settings may have comments and trailing commas), checks that every listed package has an update source in UniGetUI (see [Package Updates](#package-updates)), and runs `winget configure validate` on the WinGet lists |
-| `chezmoi` | Renders every template (config, ignore rules, links, scripts) for both roles, one with a Dev Drive and one without, on Windows and on Linux (as in WSL), without running anything or needing the age key |
+| `chezmoi` | Renders every template (config, ignore rules, links, scripts) for every role, with and without a Dev Drive, on Windows and on Linux (as in WSL), without running anything or needing the age key |
 | `shell` | ShellCheck on the bash scripts and `.githooks/pre-commit` |
 | `leaks` | Fails on work infrastructure in this public repo (VS Code mssql connections or connection groups, private network addresses: IPv4, the 100.64/10 range VPNs use, and IPv6 unique local ones), reporting only file and line; a failing search fails the job instead of passing it; gitleaks scans the pushed commits for secrets |

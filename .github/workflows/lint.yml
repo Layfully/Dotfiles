@@ -100,7 +100,7 @@ jobs:
           if ($failed) { exit 1 }
 
   chezmoi:
-    # Renders every template - config, ignore rules, symlinks, scripts - for both roles, as `chezmoi apply` would,
+    # Renders every template - config, ignore rules, symlinks, scripts - for every role, as `chezmoi apply` would,
     # without running anything: on Windows, and on Linux as in WSL. There is no age key here, so the encrypted
     # work overlay is left out.
     strategy:
@@ -135,14 +135,15 @@ jobs:
           mkdir -p "$RUNNER_TEMP/bin"
           tar -xzf "$RUNNER_TEMP/chezmoi.tar.gz" -C "$RUNNER_TEMP/bin" chezmoi
 
-      - name: Render the private and work setups
+      - name: Render every role's setup
         shell: pwsh
         run: |
           $env:PATH = (Join-Path $env:RUNNER_TEMP 'bin') + [IO.Path]::PathSeparator + $env:PATH
-          # Both roles, one with a Dev Drive and one without
+          # Every role, with and without a Dev Drive
           $setups = @(
               @{ Role = 'private'; DevDrive = 'none' }
               @{ Role = 'work'; DevDrive = 'D:' }
+              @{ Role = 'support'; DevDrive = 'none' }
           )
           foreach ($setup in $setups) {
               $name = $setup.Role

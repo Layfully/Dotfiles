@@ -1,5 +1,5 @@
 # yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2
-# What the private machine gets on top of configuration.dsc.yaml.
+# What the private machine gets on top of configuration.dsc.yaml and configuration.desktop.dsc.yaml.
 properties:
   configurationVersion: 0.2.0
   resources:

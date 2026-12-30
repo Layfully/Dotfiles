@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2
-# What work machines get on top of configuration.dsc.yaml. Plain text like the base list: package names only,
-# nothing about the work itself.
+# What work machines get on top of configuration.dsc.yaml and configuration.desktop.dsc.yaml. Plain text like
+# those: package names only, nothing about the work itself.
 properties:
   configurationVersion: 0.2.0
   resources:

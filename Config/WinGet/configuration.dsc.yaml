@@ -1,5 +1,6 @@
 # yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2
-# The packages and Windows settings every machine gets; configuration.<role>.dsc.yaml adds a role's own.
+# The packages and Windows settings every machine gets. configuration.desktop.dsc.yaml adds what the private and
+# work machines share, configuration.<role>.dsc.yaml a role's own.
 # Each entry only makes sure something is installed or set, so a second run changes nothing. A new package also
 # needs an update source in UniGetUI (see the README's Package Updates; CI checks it).
 properties:
@@ -71,20 +72,6 @@ properties:
         id: Git.Git
         source: winget
     - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: BitwardenCli
-      directives:
-        description: Install the Bitwarden CLI (Bitwarden search in the PowerToys Command Palette)
-      settings:
-        id: Bitwarden.CLI
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: Bitwarden
-      directives:
-        description: Install Bitwarden
-      settings:
-        id: Bitwarden.Bitwarden
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
       id: VSCode
       directives:
         description: Install Visual Studio Code
@@ -120,30 +107,9 @@ properties:
         id: 7zip.7zip
         source: winget
     - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: Spotify
-      directives:
-        description: Install Spotify
-      settings:
-        id: Spotify.Spotify
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: ClaudeDesktop
-      directives:
-        description: Install the Claude desktop app
-      settings:
-        id: Anthropic.Claude
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
       id: chezmoi
       directives:
         description: Install chezmoi (manages these dotfiles)
       settings:
         id: twpayne.chezmoi
-        source: winget
-    - resource: Microsoft.WinGet.DSC/WinGetPackage
-      id: WSL
-      directives:
-        description: Install the Windows Subsystem for Linux
-      settings:
-        id: Microsoft.WSL
         source: winget

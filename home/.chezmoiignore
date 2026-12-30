@@ -1,12 +1,17 @@
 {{- /*
   Everything in home/ is the shared base setup. The work overlay - encrypted, so the public repo shows
   nothing of it - only goes to machines with the work role, and only on Windows. WSL gets git, the
-  prompt theme, the bash setup and Claude Code's settings and CLAUDE.md.
+  prompt theme, the bash setup and Claude Code's settings and CLAUDE.md. A support machine has no Claude
+  Code, and keeps its own Command Palette settings: the shared ones name apps it doesn't have.
 */ -}}
 {{ if or (ne .role "work") (ne .chezmoi.os "windows") -}}
 .config/powershell/profile.work.ps1
 work.code-workspace
 .claude/CLAUDE.work.md
+{{ end -}}
+{{ if eq .role "support" -}}
+.claude
+AppData/Local/Packages/Microsoft.CommandPalette_8wekyb3d8bbwe
 {{ end -}}
 {{ if eq .chezmoi.os "windows" -}}
 .config/bash

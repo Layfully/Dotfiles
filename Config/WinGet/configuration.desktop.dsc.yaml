@@ -1,0 +1,40 @@
+# yaml-language-server: $schema=https://aka.ms/configuration-dsc-schema/0.2
+# What the private and work machines get on top of configuration.dsc.yaml, and a support machine does not.
+properties:
+  configurationVersion: 0.2.0
+  resources:
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: BitwardenCli
+      directives:
+        description: Install the Bitwarden CLI (Bitwarden search in the PowerToys Command Palette)
+      settings:
+        id: Bitwarden.CLI
+        source: winget
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: Bitwarden
+      directives:
+        description: Install Bitwarden
+      settings:
+        id: Bitwarden.Bitwarden
+        source: winget
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: Spotify
+      directives:
+        description: Install Spotify
+      settings:
+        id: Spotify.Spotify
+        source: winget
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: ClaudeDesktop
+      directives:
+        description: Install the Claude desktop app
+      settings:
+        id: Anthropic.Claude
+        source: winget
+    - resource: Microsoft.WinGet.DSC/WinGetPackage
+      id: WSL
+      directives:
+        description: Install the Windows Subsystem for Linux
+      settings:
+        id: Microsoft.WSL
+        source: winget

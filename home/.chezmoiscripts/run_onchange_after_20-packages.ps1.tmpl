@@ -2,6 +2,9 @@
 # Runs again whenever a package list this machine uses or the script changes:
 # script: {{ include (joinPath .chezmoi.workingTree "Scripts/Setup/Install-Packages.ps1") | sha256sum }}
 # base packages: {{ include (joinPath .chezmoi.workingTree "Config/WinGet/configuration.dsc.yaml") | sha256sum }}
+{{- if ne .role "support" }}
+# desktop packages: {{ include (joinPath .chezmoi.workingTree "Config/WinGet/configuration.desktop.dsc.yaml") | sha256sum }}
+{{- end }}
 {{- $rolePackages := joinPath .chezmoi.workingTree (printf "Config/WinGet/configuration.%s.dsc.yaml" .role) }}
 {{- if stat $rolePackages }}
 # {{ .role }} packages: {{ include $rolePackages | sha256sum }}
