@@ -51,6 +51,9 @@ param()
     # that never show here. Loading a theme by name makes oh-my-posh check GitHub for updates (~300ms),
     # and the az segments make every prompt call Get-AzContext. It sits next to this folder in the repo
     # (home/dot_config/oh-my-posh) because bash in WSL uses it too.
+    # Its "streaming" keeps one oh-my-posh process per shell instead of starting one per prompt (about half the
+    # time). The value is how many ms a prompt waits for slow segments before showing "..." and filling them in
+    # later: 250 leaves git status time to finish, at 100 every prompt in a repo flickered.
     $ompTheme = [IO.Path]::GetFullPath([IO.Path]::Combine($global:DotfilesConfig, '..', 'oh-my-posh', 'cloud-context.omp.json'))
     $ompInit = if ([IO.File]::Exists($ompTheme)) {
         Get-CachedInitScript 'oh-my-posh' $ompTheme { (Get-Command oh-my-posh -CommandType Application -TotalCount 1 -ErrorAction Ignore).Source } {

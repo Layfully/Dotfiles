@@ -1,5 +1,6 @@
 {
   "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/themes/schema.json",
+  "streaming": 250,
   "palette": {
     "background-color": "transparent",
     "cloud-text-amazon": "#4285F4",
