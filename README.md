@@ -35,11 +35,11 @@ Prerequisites: [Git](https://git-scm.com/), [winget](https://learn.microsoft.com
 git clone https://github.com/Layfully/Dotfiles "$env:USERPROFILE\Dotfiles"
 cd "$env:USERPROFILE\Dotfiles"
 
-# 2. Run the bootstrap as Administrator (it relaunches itself elevated if needed)
+# 2. Run the bootstrap in a normal terminal, not as Administrator (it asks for administrator rights itself)
 pwsh -NoProfile -File Scripts/Bootstrap.ps1
 ```
 
-The bootstrap installs chezmoi, runs `chezmoi init`, decrypts the age key on a work machine (it asks for the passphrase), and runs `chezmoi apply`. Elevated, the setup scripts run without UAC prompts. chezmoi asks once for the machine's role and for a Dev Drive for the package caches. To answer ahead of time, pass them: `-Role work -DevDrive D:` (`-Role support` for a support machine, `-DevDrive none` for no Dev Drive).
+The bootstrap installs chezmoi, runs `chezmoi init`, decrypts the age key on a work machine (it asks for the passphrase) and installs the single-file tools (fzf, lazygit, ...), which winget refuses to install for one user from an elevated window. Then it runs `chezmoi apply` in a second, elevated window, so the setup scripts run without UAC prompts. chezmoi asks once for the machine's role and for a Dev Drive for the package caches. To answer ahead of time, pass them: `-Role work -DevDrive D:` (`-Role support` for a support machine, `-DevDrive none` for no Dev Drive).
 
 To try the bootstrap without a spare machine, `pwsh -NoProfile -File Scripts/Test-Bootstrap.ps1 -Wait` runs it in Windows Sandbox: a clean, throwaway Windows that gets winget, PowerShell 7 and Git first, then clones the repo's last commit and bootstraps it as a private machine. It needs the Windows Sandbox feature (the script says how to turn it on).
 

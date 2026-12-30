@@ -1,12 +1,13 @@
 <#
 .SYNOPSIS
-Sets up a new machine from this clone. Run it once, as Administrator, in PowerShell 7.
+Sets up a new machine from this clone. Run it once, in PowerShell 7, in a normal window (not as Administrator).
 
 .DESCRIPTION
 Installs chezmoi, runs `chezmoi init` (which asks for the machine's role and its Dev Drive), puts the age key in
-place on a work machine, and runs `chezmoi apply`: that links the configs and runs the setup scripts in
-home/.chezmoiscripts (packages and Developer Mode, PowerShell modules, PowerToys).
-Elevated, those run without UAC prompts. After this, `chezmoi update` keeps the machine in sync.
+place on a work machine and installs the single-file tools. Then it asks for administrator rights and runs
+`chezmoi apply` in a second window: that links the configs and runs the setup scripts in home/.chezmoiscripts
+(packages and Developer Mode, PowerShell modules, PowerToys), elevated so they run without UAC prompts.
+After this, `chezmoi update` keeps the machine in sync.
 
 Both questions are asked once. Pass them to answer ahead: -Role private, work or support; -DevDrive D: puts
 the package caches on that Dev Drive, -DevDrive none leaves them where they are.
@@ -21,38 +22,31 @@ param(
     [ValidateSet('private', 'work', 'support')]
     [string]$Role,
     # The Dev Drive for the package caches, like D:, or none
-    [string]$DevDrive,
-    # Set when the script relaunches itself elevated: that new window then stays open at the end
-    [switch]$Relaunched
+    [string]$DevDrive
 )
-
-$isAdministrator = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole] 'Administrator')
-if (-not $isAdministrator) {
-    Write-Warning "Administrator rights are required. Relaunching elevated..."
-    # Start-Process joins -ArgumentList with spaces and does not quote, so the script path is quoted by hand
-    $forwardedArguments = $PSBoundParameters.GetEnumerator() | ForEach-Object { "-$($_.Key)", $_.Value }
-    Start-Process -Verb RunAs pwsh -ArgumentList (@("-NoProfile", "-File", "`"$PSCommandPath`"", "-Relaunched") + $forwardedArguments)
-    exit
-}
-
-# Ends the script. A window the script opened for itself stays open until Enter, so its output can be read.
-function Exit-Bootstrap([int] $ExitCode) {
-    if ($Relaunched) { Read-Host -Prompt "Press Enter to exit..." }
-    exit $ExitCode
-}
 
 $repoRoot = Split-Path -Path $PSScriptRoot -Parent
 
-#--- chezmoi ---
-if (-not (Get-Command chezmoi -ErrorAction SilentlyContinue)) {
-    Write-Host "Installing chezmoi using winget..."
-    winget install --id twpayne.chezmoi --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
-    $env:PATH = [System.Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
-                [System.Environment]::GetEnvironmentVariable("PATH", "User")
-    if (-not (Get-Command chezmoi -ErrorAction SilentlyContinue)) {
-        Write-Error "chezmoi was not found after installing it. Open a new terminal and run this script again."
-        Exit-Bootstrap 1
+# Installs a single-file tool (winget calls them portable) unless it is there already. Those go into the user's
+# profile, and winget refuses that in an elevated process, so they can't be left to the elevated apply below.
+function Install-PortablePackage([string] $Id) {
+    winget install --id $Id --exact --source winget --no-upgrade --silent --accept-package-agreements --accept-source-agreements --disable-interactivity
+    switch ($LASTEXITCODE) {
+        0 { return }
+        0x8A150061 { return }  # already installed
+        0x8A15007D { Write-Error "winget doesn't install $Id in a window running as Administrator. Run this script again in a normal window; it asks for administrator rights itself." }
+        default { Write-Error "Installing $Id failed (winget exit code $_)." }
     }
+    exit 1
+}
+
+#--- chezmoi ---
+Install-PortablePackage 'twpayne.chezmoi'
+$env:PATH = [System.Environment]::GetEnvironmentVariable("PATH", "Machine") + ";" +
+            [System.Environment]::GetEnvironmentVariable("PATH", "User")
+if (-not (Get-Command chezmoi -ErrorAction SilentlyContinue)) {
+    Write-Error "chezmoi was not found after installing it. Open a new terminal and run this script again."
+    exit 1
 }
 
 #--- chezmoi init ---
@@ -63,7 +57,7 @@ if ($DevDrive) { $initArguments += '--promptString', "Dev Drive for the package 
 chezmoi @initArguments
 if ($LASTEXITCODE -ne 0) {
     Write-Error "chezmoi init failed (exit code $LASTEXITCODE)."
-    Exit-Bootstrap 1
+    exit 1
 }
 
 #--- age key (work machines) ---
@@ -78,14 +72,34 @@ if ($role -eq 'work' -and -not (Test-Path -LiteralPath $keyFile)) {
     if ($LASTEXITCODE -ne 0) {
         Remove-Item -LiteralPath $keyFile -ErrorAction SilentlyContinue
         Write-Error "Decrypting the age key failed. Run this script again, or put the key file at '$keyFile'."
-        Exit-Bootstrap 1
+        exit 1
     }
 }
 
+#--- Single-file tools ---
+# The portable packages in Config/WinGet's lists. The apply below then finds them installed.
+$portablePackages = @('junegunn.fzf', 'JesseDuffield.lazygit', 'dandavison.delta', 'ajeetdsouza.zoxide')
+if ($role -ne 'support') { $portablePackages += 'Bitwarden.CLI' }
+foreach ($id in $portablePackages) { Install-PortablePackage $id }
+
 #--- chezmoi apply ---
-Write-Host "Running chezmoi apply (role: $role)..."
-chezmoi apply
-if ($LASTEXITCODE -ne 0) { Write-Warning "chezmoi apply reported failures (above). Fix them and run 'chezmoi apply' again." }
-else { Write-Host "Setup complete. From now on, 'chezmoi update' pulls the repo and applies it." -ForegroundColor Green }
+# Elevated: linking the configs needs it until Developer Mode is on, and the installers then don't each ask for it
+$isAdministrator = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole] 'Administrator')
+if ($isAdministrator) {
+    # Where UAC is off (there is no other kind of window), or the tools above were installed already
+    Write-Host "Running chezmoi apply (role: $role)..."
+    chezmoi apply
+    $applyExitCode = $LASTEXITCODE
+}
+else {
+    Write-Host "Running chezmoi apply (role: $role) in a second window, as Administrator. Accept the UAC prompt..."
+    $elevatedCommand = "& '$((Get-Command chezmoi).Source)' apply; `$exitCode = `$LASTEXITCODE; Read-Host 'Finished. Press Enter to close this window'; exit `$exitCode"
+    $applyExitCode = (Start-Process pwsh -Verb RunAs -ArgumentList '-NoProfile', '-Command', $elevatedCommand -Wait -PassThru).ExitCode
+}
+if ($applyExitCode -ne 0) {
+    Write-Warning "chezmoi apply didn't finish without failures. Fix what it reported and run 'chezmoi apply' in a new terminal."
+    exit 1
+}
+Write-Host "Setup complete. From now on, 'chezmoi update' pulls the repo and applies it." -ForegroundColor Green
 Write-Host "Open a new terminal to load the profile and the updated PATH."
-Exit-Bootstrap $LASTEXITCODE
+exit 0
