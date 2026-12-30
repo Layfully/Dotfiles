@@ -8,8 +8,6 @@ Uses PSResourceGet, built into pwsh 7.4+. Updates come from UniGetUI (its PowerS
 each new version next to the old one - hence the cleanup.
 #>
 
-$failures = 0
-
 $psModules = @(
     "PSFzf"               # PSFzf to use fzf in PowerShell
     "CompletionPredictor" # PSReadLine predictions
@@ -21,10 +19,18 @@ $psModules = @(
 $missingModules = @($psModules | Where-Object { -not (Get-InstalledPSResource -Name $_ -Scope CurrentUser -ErrorAction SilentlyContinue) })
 if ($missingModules) {
     if (-not (Get-PSResourceRepository -Name PSGallery).Trusted) { Set-PSResourceRepository -Name PSGallery -Trusted }
-    foreach ($moduleName in $missingModules) {
-        Write-Host "Installing module '$moduleName'..." -ForegroundColor Yellow
-        Install-PSResource -Name $moduleName -Scope CurrentUser
-        if (-not $?) { $failures++ }
+    # The gallery sometimes answers "Not Found" for a module that exists, so what failed is tried again
+    foreach ($delay in 0, 15, 45) {
+        if ($delay) {
+            Write-Host "Trying the failed modules again in $delay seconds..." -ForegroundColor Yellow
+            Start-Sleep -Seconds $delay
+        }
+        $missingModules = @($missingModules | Where-Object {
+            Write-Host "Installing module '$_'..." -ForegroundColor Yellow
+            Install-PSResource -Name $_ -Scope CurrentUser
+            -not $?
+        })
+        if (-not $missingModules) { break }
     }
 }
 
@@ -55,4 +61,4 @@ foreach ($module in Get-InstalledPSResource | Where-Object Type -eq Module | Gro
     }
 }
 
-exit [int]($failures -gt 0)
+exit [int]($missingModules.Count -gt 0)
